@@ -1,49 +1,24 @@
 name: deploy/prod
-
-on:
-  release:
-    types: [published]
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Logs in to DigitalOcean droplet and deploy changes
-        uses: appleboy/ssh-action@v0.1.8
-        with:
-          host: ${{ secrets.DO_HOST }}
-          username: ${{ secrets.DO_USERNAME }}
-          password: ${{ secrets.DO_PASSWORD }}
-          script: |
-            export NVM_DIR=~/.nvm
-            source ~/.nvm/nvm.sh
-            nvm install 16.13.0
-            pm2 stop nino
-            pm2 delete nino
-            cd nino
-            git restore .
-            git clean -f
-            git checkout develop
-            git pull
-            git fetch --tags
-            git branch | grep -v "develop" | xargs git branch -D            
-            git checkout tags/${{ github.ref_name }} -b prod/${{ github.ref_name }}
-            echo "${{ secrets.ENVIRONMENT_PROD }}" > src/config/environment.ts
-            echo "${{ secrets.DATABASE_PROD }}" > src/config/database.ts
-            yarn update:version
-            yarn install
-            yarn build
-            pm2 start deploy.config.js --env prod
-
-      - name: Send notification to Discord
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_NOTIFICATION_WEBHOOK }}
-          DISCORD_USERNAME: 'Nino Release Notification'
-          DISCORD_AVATAR: 'https://vexuas.b-cdn.net/nino-waifuim1.png'
-        uses: Ilshidur/action-discord@0.3.2
-        with:
-          args: 'Successfully deployed `${{ github.ref_name }}` to production'
+    - name: Checkout repository
+      uses: actions/checkout@v3
+    - name: Logs in to DigitalOcean droplet and deploy changes
+      uses: appleboy/ssh-action@v0.1.8
+      with:
+        host: ${{ secrets.DO_HOST }}
+        username: ${{ secrets.DO_USERNAME }}
+        password: ${{ secrets.DO_PASSWORD }}
+        script: "export NVM_DIR=~/.nvm\nsource ~/.nvm/nvm.sh\nnvm install 16.13.0\npm2 stop nino\npm2 delete nino\ncd nino\ngit restore .\ngit clean -f\ngit checkout develop\ngit pull\ngit fetch --tags\ngit branch | grep -v \"develop\" | xargs git branch -D            \ngit checkout tags/${{ github.ref_name }} -b prod/${{ github.ref_name }}\necho \"${{ secrets.ENVIRONMENT_PROD }}\" > src/config/environment.ts\necho \"${{ secrets.DATABASE_PROD }}\" > src/config/database.ts\nyarn update:version\nyarn install\nyarn build\npm2 start deploy.config.js --env prod\n"
+    - name: Send notification to Discord
+      env:
+        DISCORD_WEBHOOK: ${{ secrets.DISCORD_NOTIFICATION_WEBHOOK }}
+        DISCORD_USERNAME: Nino Release Notification
+        DISCORD_AVATAR: https://vexuas.b-cdn.net/nino-waifuim1.png
+      uses: Ilshidur/action-discord@0.3.2
+      with:
+        args: Successfully deployed `${{ github.ref_name }}` to production
+'on':
+  workflow_dispatch: null
